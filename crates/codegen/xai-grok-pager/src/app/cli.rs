@@ -651,6 +651,12 @@ pub struct PagerArgs {
     /// Disable subagent spawning.
     #[arg(long = "no-subagents")]
     pub no_subagents: bool,
+    /// Skip project instruction files for this session (AGENTS.md, CLAUDE.md,
+    /// `.grok/rules`, `.claude/rules`, `.cursor/rules`). Does not change
+    /// default discovery when the flag is absent. `--system-prompt-override`
+    /// is not sufficient: project files are still injected as a user reminder.
+    #[arg(long = "no-context-files")]
+    pub no_context_files: bool,
     /// Disable structured question prompts from the agent.
     #[arg(long = "no-ask-user", hide = true)]
     pub no_ask_user: bool,
@@ -1508,5 +1514,26 @@ mod tests {
             panic!("expected agent subcommand");
         };
         assert_eq!(agent.reasoning_effort.as_deref(), Some("max"));
+    }
+    #[test]
+    fn no_context_files_flag_parses_and_defaults_off() {
+        let bare = PagerArgs::try_parse_from(["grok"]).expect("bare grok parses");
+        assert!(
+            !bare.no_context_files,
+            "project instructions must still load when the flag is absent"
+        );
+        let flagged = PagerArgs::try_parse_from(["grok", "--no-context-files"])
+            .expect("--no-context-files parses");
+        assert!(flagged.no_context_files);
+        assert!(flagged.command.is_none());
+    }
+    #[test]
+    fn help_lists_no_context_files_flag() {
+        use clap::CommandFactory;
+        let help = PagerArgs::command().render_long_help().to_string();
+        assert!(
+            help.contains("--no-context-files"),
+            "grok --help must list --no-context-files; help was:\n{help}"
+        );
     }
 }

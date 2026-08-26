@@ -103,6 +103,8 @@ pub(crate) struct AgentRebuildSpec {
     pub app_builder_deployer_config: AppBuilderDeployerConfig,
     pub media_gen_batch_limits: xai_grok_tools::media_gen_limits::MediaGenBatchLimits,
     pub write_file_enabled: bool,
+    /// When false, skip AGENTS.md / project-rules discovery for this session.
+    pub agents_md: bool,
     pub subagents_enabled: bool,
     pub subagent_toggle: HashMap<String, bool>,
     pub background_workflows_enabled: bool,
@@ -214,6 +216,7 @@ impl AgentRebuildSpec {
             app_builder_deployer_config,
             media_gen_batch_limits: _,
             write_file_enabled,
+            agents_md,
             subagents_enabled,
             subagent_toggle,
             background_workflows_enabled,
@@ -286,6 +289,7 @@ impl AgentRebuildSpec {
         .with_web_fetch_config(web_fetch_config.clone())
         .with_write_file_enabled(*write_file_enabled)
         .with_fs(fs_backend.clone())
+        .with_agents_md(*agents_md)
         .with_subagents_enabled(*subagents_enabled)
         .with_subagent_toggle(subagent_toggle.clone())
         .with_background_workflows_enabled(*background_workflows_enabled)
@@ -453,6 +457,7 @@ pub(crate) fn test_rebuild_spec_default() -> Arc<AgentRebuildSpec> {
         app_builder_deployer_config: AppBuilderDeployerConfig::default(),
         media_gen_batch_limits: xai_grok_tools::media_gen_limits::MediaGenBatchLimits::default(),
         write_file_enabled: true,
+        agents_md: true,
         subagents_enabled: false,
         subagent_toggle: HashMap::new(),
         background_workflows_enabled: false,

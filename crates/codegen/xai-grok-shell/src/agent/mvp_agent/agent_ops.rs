@@ -4407,6 +4407,9 @@ impl MvpAgent {
             let cfg = self.cfg.borrow();
             let overrides = &cfg.cli_agent_overrides;
             overrides.apply_to_definition(&mut agent_definition);
+            if cfg.no_context_files {
+                agent_definition.agents_md = false;
+            }
             if overrides.has_definition_overrides() {
                 tracing::debug!(
                     agent = %agent_definition.name,

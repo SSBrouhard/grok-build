@@ -161,6 +161,9 @@ pub struct ConnectFlags {
     pub system_prompt_override: Option<String>,
     /// Extra rules appended to the system prompt (from `--rules`).
     pub rules: Option<String>,
+    /// Session-scoped `--no-context-files`. When true, skip project-instruction
+    /// discovery (AGENTS.md / CLAUDE.md / `.grok/rules` / vendor rules dirs).
+    pub no_context_files: bool,
     /// Override reasoning effort for all models.
     pub reasoning_effort_override: Option<ReasoningEffort>,
     /// CLI permission rules from --allow / --deny flags.
@@ -198,6 +201,8 @@ pub async fn connect(cancel: &CancellationToken, flags: ConnectFlags) -> Result<
     // Permission mode seeds for every session this agent creates (CLI / config).
     agent_config.default_yolo_mode = flags.default_yolo_mode;
     agent_config.default_auto_mode = flags.default_auto_mode && !flags.default_yolo_mode;
+
+    agent_config.no_context_files = flags.no_context_files;
 
     if let Some(effort) = flags.reasoning_effort_override {
         agent_config.reasoning_effort_override = Some(effort);
