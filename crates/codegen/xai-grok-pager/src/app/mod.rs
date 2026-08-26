@@ -850,6 +850,7 @@ pub async fn run(
         remote_settings: remote_settings.clone(),
         system_prompt_override: args.system_prompt_override.clone(),
         rules: args.rules.clone(),
+        no_context_files: args.no_context_files,
         reasoning_effort_override: args
             .reasoning_effort
             .as_deref()
@@ -2350,6 +2351,15 @@ mod tests {
     fn cli_command_name_is_grok() {
         use clap::CommandFactory;
         assert_eq!(PagerArgs::command().get_name(), "grok");
+    }
+    #[test]
+    fn cli_help_lists_no_context_files() {
+        use clap::CommandFactory;
+        let help = PagerArgs::command().render_long_help().to_string();
+        assert!(
+            help.contains("--no-context-files"),
+            "grok --help must list --no-context-files; help was:\n{help}"
+        );
     }
     #[test]
     fn cli_help_output_header() {

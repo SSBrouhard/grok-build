@@ -2262,6 +2262,7 @@ async fn async_main(args: PagerArgs) -> Result<()> {
                 model: args.model,
                 rules: args.rules,
                 system_prompt_override: args.system_prompt_override.clone(),
+                no_context_files: args.no_context_files,
                 continue_last_session: args.continue_last_session,
                 fork_session: args.fork_session,
                 worktree: args.worktree,

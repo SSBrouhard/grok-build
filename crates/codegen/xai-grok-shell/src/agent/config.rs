@@ -1527,6 +1527,11 @@ pub struct Config {
     /// do not activate it.
     #[serde(skip)]
     pub todo_gate: bool,
+    /// Session-scoped `--no-context-files`. When true, skip project-instruction
+    /// discovery (AGENTS.md / CLAUDE.md / `.grok/rules` / vendor rules dirs).
+    /// Not persisted. Default is false so project instructions still load.
+    #[serde(skip)]
+    pub no_context_files: bool,
     /// Path for the Layer-3 LazinessDetector debug log
     /// (`--laziness-debug-log`). When `Some`, the classifier fires
     /// after every turn (bypassing the idle wait, the per-model
@@ -1828,6 +1833,7 @@ impl Default for Config {
             subagent_personas: std::collections::HashMap::new(),
             disable_web_search: false,
             todo_gate: false,
+            no_context_files: false,
             laziness_debug_log: None,
             respect_gitignore: false,
             disable_zdr_incompatible_tools: false,

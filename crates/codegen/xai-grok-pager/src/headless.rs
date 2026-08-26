@@ -57,6 +57,9 @@ pub struct HeadlessOptions {
     pub model: Option<String>,
     pub rules: Option<String>,
     pub system_prompt_override: Option<String>,
+    /// Session-scoped `--no-context-files`. When true, skip project-instruction
+    /// discovery (AGENTS.md / CLAUDE.md / `.grok/rules` / vendor rules dirs).
+    pub no_context_files: bool,
     pub continue_last_session: bool,
     /// Fork on resume/continue (`--fork-session`).
     pub fork_session: bool,
@@ -811,6 +814,7 @@ pub async fn run_single_turn(
         storage_mode: None,
     });
 
+    agent_config.no_context_files = options.no_context_files;
     agent_config.mode = xai_grok_shell::agent::config::AgentMode::Headless;
     agent_config.default_yolo_mode = options.yolo;
     agent_config.default_auto_mode = xai_grok_shell::util::config::effective_auto_for_launch(

@@ -170,6 +170,15 @@ Grok appends this text to the session's system prompt. Use it for session-specif
 
 To replace the system prompt entirely, pass `--system-prompt-override` (alias `--system-prompt`). Grok uses the text verbatim and skips both the default system prompt and `--rules`. (Text passed with `--rules`, by contrast, is wrapped in a `<human_rules>` block and appended to the default prompt.)
 
+`--system-prompt-override` does **not** skip project instruction files. Those files are still discovered and injected as a user reminder. To skip project rules for a session, pass `--no-context-files`:
+
+```bash
+grok --no-context-files
+grok -p "review this change" --no-context-files
+```
+
+This skips repo `AGENTS.md` / `Agents.md` / `AGENT.md` / `CLAUDE.md` / `Claude.md` / `CLAUDE.local.md` and project `.grok/rules`, `.claude/rules`, and `.cursor/rules` for that session. Default discovery is unchanged when the flag is absent.
+
 ---
 
 ## File Size

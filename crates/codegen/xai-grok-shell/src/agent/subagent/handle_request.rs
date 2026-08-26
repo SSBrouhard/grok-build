@@ -63,6 +63,13 @@ pub(crate) async fn run_shell_child(
         let msg = format!("Unknown subagent type: {}", request.subagent_type);
         return child_run_output(failure_result(&request, &msg), completion_data, None);
     };
+    if ctx
+        .agent_config
+        .as_ref()
+        .is_some_and(|config| config.no_context_files)
+    {
+        definition.agents_md = false;
+    }
     match gate_subagent_type(&request.subagent_type, &ctx) {
         SubagentValidateTypeOutcome::Disabled => {
             let msg = format!(

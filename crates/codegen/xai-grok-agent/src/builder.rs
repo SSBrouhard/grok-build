@@ -334,6 +334,10 @@ impl AgentBuilder {
         self.permission_mode = mode;
         self
     }
+    /// Enable or disable project-instruction discovery (AGENTS.md, CLAUDE.md,
+    /// `.grok/rules`, vendor rules dirs). Applies even when the builder was
+    /// seeded with [`Self::from_definition`]: `false` forces the definition's
+    /// `agents_md` gate off so `read_agents_config_with_paths` is not called.
     pub fn with_agents_md(mut self, enabled: bool) -> Self {
         self.agents_md = enabled;
         self
@@ -671,6 +675,9 @@ impl AgentBuilder {
     /// This is the full 10-step build process from the architecture doc.
     pub async fn build(mut self) -> Result<Agent, AgentBuildError> {
         let mut definition = self.resolve_definition();
+        if !self.agents_md {
+            definition.agents_md = false;
+        }
         let working_dir_str = self.working_directory.to_str().unwrap_or(".").to_string();
         let skill_info = if let Some(preloaded) = self.preloaded_skills.take() {
             preloaded
@@ -1897,6 +1904,87 @@ mod tests {
                 )
             }
         }
+    }
+    const NO_CONTEXT_FILES_MARKER: &str = "NO_CONTEXT_FILES_TEST_MARKER_7f3a9c";
+    fn temp_git_repo_with_agents_md() -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().expect("temp dir");
+        git2::Repository::init(tmp.path()).expect("init git repo");
+        std::fs::write(
+            tmp.path().join("AGENTS.md"),
+            format!("# {NO_CONTEXT_FILES_MARKER}\nAlways use this project rule."),
+        )
+        .expect("write AGENTS.md");
+        tmp
+    }
+    async fn build_default_agent_in(dir: &std::path::Path, agents_md: bool) -> crate::agent::Agent {
+        use xai_grok_tools::computer::local::LocalTerminalBackend;
+        use xai_grok_tools::notification::ToolNotificationHandle;
+        AgentBuilder::new(
+            dir.to_path_buf(),
+            Arc::new(LocalTerminalBackend::new()),
+            ToolNotificationHandle::noop(),
+        )
+        .from_definition(crate::config::AgentDefinition::default_grok_build())
+        .with_agents_md(agents_md)
+        .build()
+        .await
+        .expect("agent should build")
+    }
+    fn agent_mentions_project_marker(agent: &crate::agent::Agent) -> bool {
+        let in_reminder = agent
+            .agents_md_user_reminder()
+            .or_else(|| agent.agents_md_section())
+            .is_some_and(|text| text.contains(NO_CONTEXT_FILES_MARKER));
+        let in_prompt = agent.system_prompt().contains(NO_CONTEXT_FILES_MARKER);
+        let in_files = agent
+            .prompt_context()
+            .agents_md_files
+            .iter()
+            .any(|file| file.content.contains(NO_CONTEXT_FILES_MARKER));
+        in_reminder || in_prompt || in_files
+    }
+    #[tokio::test]
+    async fn with_agents_md_false_skips_repo_agents_md() {
+        let tmp = temp_git_repo_with_agents_md();
+        let agent = build_default_agent_in(tmp.path(), false).await;
+        assert!(
+            !agent_mentions_project_marker(&agent),
+            "with_agents_md(false) must not inject repo AGENTS.md into prompt/reminder; reminder={:?} files={:?}",
+            agent.agents_md_user_reminder(),
+            agent.prompt_context().agents_md_files
+        );
+    }
+    #[tokio::test]
+    async fn default_builder_injects_repo_agents_md() {
+        let tmp = temp_git_repo_with_agents_md();
+        let agent = build_default_agent_in(tmp.path(), true).await;
+        assert!(
+            agent_mentions_project_marker(&agent),
+            "without --no-context-files, repo AGENTS.md must be injected into prompt/reminder; reminder={:?} files={:?}",
+            agent.agents_md_user_reminder(),
+            agent.prompt_context().agents_md_files
+        );
+    }
+    #[tokio::test]
+    async fn from_definition_without_with_agents_md_still_injects_repo_agents_md() {
+        use xai_grok_tools::computer::local::LocalTerminalBackend;
+        use xai_grok_tools::notification::ToolNotificationHandle;
+        let tmp = temp_git_repo_with_agents_md();
+        let agent = AgentBuilder::new(
+            tmp.path().to_path_buf(),
+            Arc::new(LocalTerminalBackend::new()),
+            ToolNotificationHandle::noop(),
+        )
+        .from_definition(crate::config::AgentDefinition::default_grok_build())
+        .build()
+        .await
+        .expect("agent should build");
+        assert!(
+            agent_mentions_project_marker(&agent),
+            "default discovery must still load repo AGENTS.md when with_agents_md is not called; reminder={:?} files={:?}",
+            agent.agents_md_user_reminder(),
+            agent.prompt_context().agents_md_files
+        );
     }
     /// The ask_user_question params merge must run after `ensure_plan_mode_tools`:
     /// a profile that does NOT pre-declare the tool still gets the shell-resolved
